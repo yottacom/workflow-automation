@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./workflow-automation.db"
+}
+
+model Workflow {
+  id          String   @id
+  name        String
+  description String   @default("")
+  steps       String   @default("[]") // JSON array of workflow steps
+  variables   String   @default("{}") // JSON object of variables
+  status      String   @default("draft") // draft, active, archived
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  lastRunAt   DateTime?
+
+  runs      WorkflowRun[]
+  schedules Schedule[]
+}
+
+model WorkflowRun {
+  id               String    @id
+  workflowId       String
+  status           String    // pending, running, completed, failed, cancelled
+  startedAt        DateTime
+  completedAt      DateTime?
+  error            String?
+  logs             String    @default("[]") // JSON array of logs
+  currentStepIndex Int?
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+}
+
+model Schedule {
+  id             String    @id
+  workflowId     String
+  name           String
+  cronExpression String
+  timezone       String    @default("UTC")
+  enabled        Boolean   @default(true)
+  lastRunAt      DateTime?
+  nextRunAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+}
+
+model Recording {
+  id        String   @id
+  startUrl  String
+  duration  Int
+  events    String   @default("[]") // JSON array of recorded events
+  snapshots String   @default("[]") // JSON array of DOM snapshots
+  createdAt DateTime @default(now())
+}
+
+model ApiUsage {
+  id        String   @id @default(uuid())
+  provider  String
+  model     String
+  tokens    Int
+  cost      Float
+  createdAt DateTime @default(now())
+}
